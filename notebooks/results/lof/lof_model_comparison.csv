@@ -1,0 +1,5 @@
+Model,Neighbors,Contamination,Test_Anomaly_Rate,Mean_Segment_Anomaly_Rate,Segment_Rate_Std
+LOF_20,20,0.05,81.7,82.8,24.86
+LOF_50,50,0.05,77.75,79.47,24.46
+LOF_100,100,0.05,64.47,66.4,33.63
+LOF_200,200,0.05,60.26,60.77,35.8
