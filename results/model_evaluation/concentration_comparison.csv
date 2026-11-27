@@ -1,0 +1,4 @@
+Model,Normal Mean Concentration,Anomaly Mean Concentration,Normal Median Concentration,Anomaly Median Concentration
+LOF,8.784965966262208,13.89787997390737,7.0,12.0
+Isolation Forest,8.756342534037646,16.405117786484787,8.0,18.0
+One-Class SVM,11.964443491314604,17.977297297297298,11.0,22.0
