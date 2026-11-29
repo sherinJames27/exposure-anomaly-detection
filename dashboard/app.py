@@ -80,6 +80,11 @@ st.markdown("""
 [data-testid="stSidebar"] * {
     color: #e8edff;
 }
+/* Active navigation indicator */
+[data-testid="stSidebar"] button[kind="tertiary"]:has-text("●") {
+    background-color: rgba(52, 152, 219, 0.12) !important;
+    border-left: 3px solid #3498db !important;
+}
 
 h1, h2, h3 {
     color: #f1f3ff !important;
@@ -177,9 +182,40 @@ def metric_row(values):
             st.metric(label, value)
 
 
+
 # ==================================================
 # SIDEBAR
 # ==================================================
+st.markdown("""
+<style>
+
+/* Normal navigation buttons */
+[data-testid="stSidebar"] button[kind="tertiary"] {
+    background-color: transparent !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: inherit !important;
+    box-shadow: none !important;
+    border-radius: 8px !important;
+}
+
+/* Hover effect */
+[data-testid="stSidebar"] button[kind="tertiary"]:hover {
+    background-color: rgba(52, 152, 219, 0.08) !important;
+    border: 1px solid #3498db !important;
+    color: #3498db !important;
+}
+
+/* Remove focus shadow */
+[data-testid="stSidebar"] button[kind="tertiary"]:focus {
+    box-shadow: none !important;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+if "page" not in st.session_state:
+    st.session_state.page = "Home"
 
 with st.sidebar:
 
@@ -188,23 +224,35 @@ with st.sidebar:
 
     st.divider()
 
-    page = st.radio(
-        "NAVIGATION",
-        [
-            "Home",
-            "Dataset Overview",
-            "Anomaly Detection",
-            "Model Comparison"
-        ]
-    )
+    st.markdown("### NAVIGATION")
+
+    pages = [
+        "Home",
+        "Dataset Overview",
+        "Anomaly Detection",
+        "Model Comparison"
+    ]
+
+    for p in pages:
+
+        label = f"●  {p}" if st.session_state.page == p else p
+
+        if st.button(
+            label,
+            key=f"nav_{p}",
+            use_container_width=True,
+            type="tertiary"
+        ):
+            st.session_state.page = p
+            st.rerun()
+
+    page = st.session_state.page
 
     st.divider()
 
     st.success("Dashboard Active")
-
     st.caption("H₂S SENSOR ANALYTICS")
     st.caption("SIH26118")
-
 
 # ==================================================
 # HOME
@@ -596,13 +644,36 @@ elif page == "Model Comparison":
 
             range_chart = concentration_range_df.copy()
 
+            # Arrange concentration ranges in numerical order
+            range_order = [
+                "0–5",
+                "5–10",
+                "10–15",
+                "15–20",
+                "20–25"
+            ]
+
             if "Concentration Range" in range_chart.columns:
+
+                range_chart["Concentration Range"] = pd.Categorical(
+                    range_chart["Concentration Range"],
+                    categories=range_order,
+                    ordered=True
+                )
+
+                range_chart = range_chart.sort_values(
+                    "Concentration Range"
+                )
 
                 range_chart = range_chart.set_index(
                     "Concentration Range"
                 )
 
-            st.bar_chart(range_chart)
+            # Grouped bar chart
+            st.bar_chart(
+                range_chart,
+                stack=False
+            )
 
             st.dataframe(
                 concentration_range_df,
@@ -670,11 +741,69 @@ elif page == "Model Comparison":
                         segment_chart[available_columns]
                     )
 
+                # ==========================================
+        # KEY FINDINGS & LIMITATIONS
+        # ==========================================
+
+        st.divider()
+
+        st.header("🔍 Key Findings & Limitations")
+
+        # Key Findings
+        with st.expander("📌 Key Findings", expanded=True):
+
+            st.markdown("""
+            - **LOF:** Identified the highest proportion of anomalies
+              (64.47%) among the three models.
+
+            - **Isolation Forest:** Identified 43.47% of the test
+              records as anomalies.
+
+            - **One-Class SVM:** Classified only 1.95% of records
+              as anomalies.
+
+            - The three models show considerably different anomaly
+              detection behaviours on the same test dataset.
+
+            - Model predictions can help identify unusual sensor
+              patterns for further investigation.
+            """)
+
+        # Model Observations
+        with st.expander("📊 Model Observations"):
+
+            st.markdown("""
+            - LOF is more sensitive to local differences in data density.
+            - Isolation Forest identifies unusual observations through
+              random partitioning.
+            - One-Class SVM learns a boundary around the normal data.
+            - Differences in anomaly rates reflect different model
+              behaviours and assumptions.
+            """)
+
+        # Limitations
+        with st.expander("⚠️ Limitations"):
+
+            st.markdown("""
+            - The dataset represents controlled laboratory measurements,
+              not real workplace wristband readings.
+
+            - Independently verified anomaly labels are unavailable.
+
+            - Model-generated anomaly classifications cannot be treated
+              as confirmed H₂S exposure incidents.
+
+            - The results have not been validated against real workplace
+              incident reports.
+
+            - Further testing with real industrial exposure data is
+              required before practical deployment.
+            """)
+
         st.info(
             "These values represent model-generated classifications, "
             "not independently verified anomaly labels."
         )
-
 
 # ==================================================
 # FOOTER
